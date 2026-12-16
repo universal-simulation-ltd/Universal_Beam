@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { UniversalAppsNavBar } from '@unisim/sdk'
-import AppMenu from './components/Header/AppMenu'
+import AppMenu, { ABOUT } from './components/Header/AppMenu'
 import ProductLogo from './components/Header/ProductLogo'
 import PairCard from './components/PairCard'
 import Room from './components/Room'
@@ -58,6 +58,7 @@ export default function App() {
         productLogo={<ProductLogo />}
         productHomeHref={import.meta.env.BASE_URL}
         actions={<AppMenu />}
+        about={ABOUT}
         actionsLabel="Beam"
         theme={theme}
         themeStore={useThemeStore}
