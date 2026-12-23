@@ -115,6 +115,9 @@ export interface BeamCallbacks {
    *  the question. Null while we are still waiting to find out — which is not
    *  the same as 1, and the UI must not warn during it. */
   onPeerProtocol(v: number | null): void
+  /** True once a connected peer has stopped answering, false when it is back.
+   *  The session and any transfer stay alive throughout. */
+  onPeerSilent(silent: boolean): void
 }
 
 /** How long we let ICE run before declaring direct-or-fail. Real successful
@@ -445,11 +448,17 @@ export class BeamSession {
     }
 
     pc.onconnectionstatechange = () => {
-      if (pc.connectionState === 'failed') this.fail('failed')
-      if (pc.connectionState === 'disconnected' && this.phase === 'connected') {
-        // A blip, not necessarily fatal — ICE may recover. Only report if the
-        // data channel actually dies.
+      // Once connected, 'failed' is not final. It comes when the other device
+      // has been silent for about 15 s, and one that was only asleep brings the
+      // same connection back when it wakes, with any file carrying on from where
+      // it was. One that has gone for good looks exactly the same from here. So
+      // say it isn't answering, and end nothing: only the data channel closing
+      // ends the session. A 'disconnected' before that is a blip.
+      if (pc.connectionState === 'failed') {
+        if (this.phase === 'connected') this.cb.onPeerSilent(true)
+        else this.fail('failed')
       }
+      if (pc.connectionState === 'connected') this.cb.onPeerSilent(false)
     }
 
     if (offerer) {

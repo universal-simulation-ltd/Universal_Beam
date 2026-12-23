@@ -5,6 +5,7 @@ import {
   HIGH_WATER,
   formatBytes,
   isFileFrame,
+  isTransferring,
   type BeamTransfer,
   type ChannelLike,
   type FileSink,
@@ -318,6 +319,24 @@ describe('hostile or malformed frames', () => {
       throw new Error('a stray chunk must not surface anywhere')
     })
     engine.onChunk(new ArrayBuffer(1024))
+  })
+})
+
+describe('isTransferring', () => {
+  const row = (status: BeamTransfer['status'], dir: BeamTransfer['dir'] = 'out'): BeamTransfer =>
+    ({ id: `${dir}-${status}`, dir, name: 'f', size: 1, mime: '', at: 0, status, bytes: 0 })
+  const rows = (...all: BeamTransfer[]) => Object.fromEntries(all.map((t) => [t.id, t]))
+
+  it('is true while a file crosses in either direction, whatever else is listed', () => {
+    expect(isTransferring(rows(row('active', 'out')))).toBe(true)
+    expect(isTransferring(rows(row('active', 'in')))).toBe(true)
+    expect(isTransferring(rows(row('done'), row('active', 'in'), row('queued')))).toBe(true)
+  })
+
+  it('is false once every file has ended, or while an offer waits for an answer', () => {
+    expect(isTransferring({})).toBe(false)
+    expect(isTransferring(rows(row('done'), row('declined'), row('cancelled'), row('failed')))).toBe(false)
+    expect(isTransferring(rows(row('queued'), row('offered'), row('offered', 'in')))).toBe(false)
   })
 })
 

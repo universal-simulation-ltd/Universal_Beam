@@ -90,6 +90,12 @@ export interface BeamTransfer {
   error?: string
 }
 
+/** Is any file crossing right now, in either direction? An offer nobody has
+ *  answered doesn't count: it could sit there for hours. */
+export function isTransferring(transfers: Record<string, BeamTransfer>): boolean {
+  return Object.values(transfers).some((t) => t.status === 'active')
+}
+
 interface FileFrame {
   t: 'file-offer' | 'file-accept' | 'file-decline' | 'file-done' | 'file-cancel'
   id?: string

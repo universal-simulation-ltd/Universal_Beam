@@ -29,6 +29,9 @@ interface BeamState {
   /** The peer's protocol version, or null while it is still undecided. `1` is
    *  a build that predates files and will swallow a file offer in silence. */
   peerProtocol: number | null
+  /** Connected, but the other device has stopped answering: asleep, out of
+   *  range, or gone. It may yet come back, so nothing has ended. */
+  peerSilent: boolean
 
   setCode(raw: string): void
   newCode(): void
@@ -58,6 +61,7 @@ export const useBeamStore = create<BeamState>((set, get) => ({
   sas: null,
   joinedFromLink: false,
   peerProtocol: null,
+  peerSilent: false,
 
   setCode(raw) {
     if (get().phase !== 'idle' && get().phase !== 'failed' && get().phase !== 'ended') return
@@ -85,7 +89,7 @@ export const useBeamStore = create<BeamState>((set, get) => ({
     const { code, role } = get()
     if (!isValidCode(code)) return
     session?.close()
-    set({ phase: 'idle', failure: null, route: null, signalling: false, sas: null, peerProtocol: null })
+    set({ phase: 'idle', failure: null, route: null, signalling: false, sas: null, peerProtocol: null, peerSilent: false })
 
     session = new BeamSession(code, role, {
       onPhase: (phase) => set({ phase }),
@@ -96,6 +100,7 @@ export const useBeamStore = create<BeamState>((set, get) => ({
       onTransfer: (t) => set((s) => ({ transfers: { ...s.transfers, [t.id]: t } })),
       onSas: (sas) => set({ sas }),
       onPeerProtocol: (peerProtocol) => set({ peerProtocol }),
+      onPeerSilent: (peerSilent) => set({ peerSilent }),
     })
     session.start()
   },
@@ -103,7 +108,7 @@ export const useBeamStore = create<BeamState>((set, get) => ({
   disconnect() {
     session?.close()
     session = null
-    set({ phase: 'idle', signalling: false, route: null, sas: null, peerProtocol: null })
+    set({ phase: 'idle', signalling: false, route: null, sas: null, peerProtocol: null, peerSilent: false })
   },
 
   send(body) {

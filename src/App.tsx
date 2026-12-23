@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { UniversalAppsNavBar } from '@unisim/sdk'
+import { UniversalAppsNavBar, useKeepAwake, useLeaveWarning } from '@unisim/sdk'
 import AppMenu, { ABOUT } from './components/Header/AppMenu'
 import ProductLogo from './components/Header/ProductLogo'
 import PairCard from './components/PairCard'
@@ -7,6 +7,7 @@ import Room from './components/Room'
 import FailureCard from './components/FailureCard'
 import Honesty from './components/Honesty'
 import UpdateBanner from './components/UpdateBanner'
+import { isTransferring } from './lib/files'
 import { initFromUrl, useBeamStore } from './stores/beamStore'
 // Beam DOES have a dark mode (class-driven `dark:` styles, see index.css). Tune
 // this app's Colour scheme row is the only place to choose it, bound to this
@@ -40,6 +41,14 @@ export default function App() {
   useEffect(() => {
     initFromUrl()
   }, [])
+
+  // While a file is crossing, either way: closing this tab, or the device going
+  // to sleep, ends it for both ends. Not while the other device isn't answering:
+  // it may never come back, and this screen would stay on for nothing. Selected
+  // as a boolean so the page doesn't re-render on every progress tick.
+  const transferring = useBeamStore((s) => isTransferring(s.transfers) && !s.peerSilent)
+  useLeaveWarning(transferring)
+  useKeepAwake(transferring)
 
   const inRoom = phase === 'connected' || phase === 'ended'
 

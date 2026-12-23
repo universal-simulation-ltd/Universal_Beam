@@ -17,25 +17,28 @@ const TONE = {
 export default function StatusPill() {
   const phase = useBeamStore((s) => s.phase)
   const route = useBeamStore((s) => s.route)
+  const silent = useBeamStore((s) => s.peerSilent) && phase === 'connected'
 
   const label =
-    phase === 'connected'
-      ? (route?.label ?? 'Connected')
-      : phase === 'waiting'
-        ? 'Waiting for the other device'
-        : phase === 'pairing'
-          ? 'Connecting the two devices…'
-          : phase === 'failed'
-            ? 'Not connected'
-            : phase === 'ended'
-              ? 'Session ended'
-              : 'Starting…'
+    silent
+      ? "The other device isn't answering"
+      : phase === 'connected'
+        ? (route?.label ?? 'Connected')
+        : phase === 'waiting'
+          ? 'Waiting for the other device'
+          : phase === 'pairing'
+            ? 'Connecting the two devices…'
+            : phase === 'failed'
+              ? 'Not connected'
+              : phase === 'ended'
+                ? 'Session ended'
+                : 'Starting…'
 
   return (
     <span
       data-testid="status-pill"
       data-phase={phase}
-      className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium ${TONE[phase]}`}
+      className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium ${TONE[silent ? 'waiting' : phase]}`}
     >
       <span
         aria-hidden
