@@ -34,6 +34,9 @@ export const HIGH_WATER = 4 * 1024 * 1024
 /** …and resume once the browser has drained it down to this. */
 export const LOW_WATER = 512 * 1024
 
+/** Why a transfer failed when the other device went away. */
+export const CONNECTION_CLOSED = 'The connection closed before this finished.'
+
 /** Progress callbacks fire at most once per this many bytes (plus every state
  *  change). Every 64 KiB chunk would be thousands of store updates per file. */
 const PROGRESS_STEP = 256 * 1024
@@ -211,15 +214,17 @@ export class FileTransferEngine {
         // Reading via slice() keeps at most one chunk in our hands; the file
         // itself stays on disk until the browser needs each piece.
         const chunk = await file.slice(offset, offset + CHUNK_SIZE).arrayBuffer()
-        if (out.cancelled || this.closed || this.ch.readyState !== 'open') return
+        if (out.cancelled || this.closed || this.lost()) return
         this.ch.send(chunk)
         this.progress(out.view, offset + chunk.byteLength)
         if (this.ch.bufferedAmount > HIGH_WATER) await this.drained()
         if (out.cancelled || this.closed) return
       }
+      if (this.lost()) return
       this.sendFrame({ t: 'file-done', id: out.id })
       this.emit({ ...out.view, status: 'done', bytes: file.size })
     } catch {
+      if (out.cancelled || this.closed || this.lost()) return
       // The likely cause: the File was moved or deleted under us mid-read.
       this.sendFrame({ t: 'file-cancel', id: out.id })
       this.emit({ ...out.view, status: 'failed', error: 'The file could not be read from disk.' })
@@ -227,6 +232,15 @@ export class FileTransferEngine {
       if (this.current === out) this.current = null
       this.pump()
     }
+  }
+
+  /** Has the channel shut before anyone told us? It never reopens, so
+   *  everything in flight and queued has failed: say so now, rather than leave
+   *  a row 'active' (which also keeps the screen on) until the close event. */
+  private lost(): boolean {
+    if (this.ch.readyState === 'open') return false
+    this.abortAll(CONNECTION_CLOSED)
+    return true
   }
 
   private drained(): Promise<void> {

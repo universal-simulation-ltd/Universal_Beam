@@ -1,6 +1,10 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { PNG } from 'pngjs'
-import { BinaryBitmap, HybridBinarizer, QRCodeReader, RGBLuminanceSource } from '@zxing/library'
+import { createRequire } from 'node:module'
+
+// CommonJS, and Node can't see its named exports from an `import`.
+const { BinaryBitmap, HybridBinarizer, QRCodeReader, RGBLuminanceSource } =
+  createRequire(import.meta.url)('@zxing/library') as typeof import('@zxing/library')
 
 // The pairing QR is UNI·SIM branded — rounded warm-black modules, orange
 // finder eyes, the mark in the centre — and branding is exactly how a QR stops

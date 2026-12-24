@@ -31,7 +31,7 @@
 //   honestly rather than letting it pass as direct.
 
 import { describeRoute, diagnose, type BeamFailure, type BeamRoute } from './diagnose'
-import { FileTransferEngine, isFileFrame, type BeamTransfer, type FileSink } from './files'
+import { CONNECTION_CLOSED, FileTransferEngine, isFileFrame, type BeamTransfer, type FileSink } from './files'
 import { deriveSas, extractFingerprint } from './sas'
 
 /** Where the rendezvous lives.
@@ -545,7 +545,7 @@ export class BeamSession {
 
     channel.onclose = () => {
       if (this.disposed) return
-      this.files?.abortAll('The connection closed before this finished.')
+      this.files?.abortAll(CONNECTION_CLOSED)
       if (this.phase === 'connected') this.setPhase('ended')
     }
 
@@ -663,7 +663,7 @@ export class BeamSession {
   }
 
   private teardownPeer(): void {
-    this.files?.abortAll('The connection closed before this finished.')
+    this.files?.abortAll(CONNECTION_CLOSED)
     this.files = null
     if (this.dc) { try { this.dc.close() } catch { /* gone */ } this.dc = null }
     if (this.pc) { try { this.pc.close() } catch { /* gone */ } this.pc = null }

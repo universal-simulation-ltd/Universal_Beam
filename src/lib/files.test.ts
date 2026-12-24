@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   CHUNK_SIZE,
+  CONNECTION_CLOSED,
   FileTransferEngine,
   HIGH_WATER,
   formatBytes,
@@ -288,6 +289,29 @@ describe('the channel dying', () => {
     expect(r.lastA(id)!.error).toMatch(/connection closed/)
     expect(r.lastB(id)!.status).toBe('failed')
     expect(sink.aborted).toBe(true)
+  })
+
+  it.each([
+    ['part way through a file', 3],
+    ['after the last piece, before the file is signed off', 6],
+  ])('a channel that shuts %s fails that file and the queue', async (_, after) => {
+    // The state changes before the close event arrives, so nobody has called abortAll.
+    const a = new FakeChannel()
+    const last = new Map<string, BeamTransfer>()
+    const engine = new FileTransferEngine(a, (t) => last.set(t.id, t))
+    const first = engine.send(testFile(CHUNK_SIZE * 6).file)!
+    const second = engine.send(testFile(10).file)!
+    const originalSend = a.send.bind(a)
+    a.send = (data) => {
+      originalSend(data)
+      if (a.sent.filter((d) => typeof d !== 'string').length === after) a.readyState = 'closing'
+    }
+
+    engine.onFrame({ t: 'file-accept', id: first })
+    await until(() => last.get(first)!.status !== 'active', 'the first file to end')
+    expect(last.get(first)).toMatchObject({ status: 'failed', error: CONNECTION_CLOSED })
+    expect(last.get(second)).toMatchObject({ status: 'failed', error: CONNECTION_CLOSED })
+    expect(isTransferring(Object.fromEntries(last))).toBe(false)
   })
 
   it('send() refuses once the channel is closed', () => {
