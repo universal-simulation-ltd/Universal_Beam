@@ -99,6 +99,11 @@ export function isTransferring(transfers: Record<string, BeamTransfer>): boolean
   return Object.values(transfers).some((t) => t.status === 'active')
 }
 
+/** Nothing more will happen to this one. */
+export function isFinished(t: BeamTransfer): boolean {
+  return t.status === 'done' || t.status === 'declined' || t.status === 'cancelled' || t.status === 'failed'
+}
+
 interface FileFrame {
   t: 'file-offer' | 'file-accept' | 'file-decline' | 'file-done' | 'file-cancel'
   id?: string

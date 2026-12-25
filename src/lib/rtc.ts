@@ -150,6 +150,9 @@ const MAX_REJOINS = 200
  *  before anyone has finished reading the "connected" banner. */
 const SIGNALLING_LINGER_MS = 4_000
 
+/** How long a deliberate goodbye gets before the connection is closed. */
+const GOODBYE_MS = 500
+
 const ROOM_CONTROL = new Set(['waiting', 'paired', 'peer-left'])
 
 interface Signal {
@@ -249,9 +252,26 @@ export class BeamSession {
   close(): void {
     this.disposed = true
     this.clearTimers()
+    this.sayGoodbye()
     this.teardownPeer()
     this.closeSignalling(1000, 'bye')
     if (this.phase !== 'failed') this.setPhase('ended')
+  }
+
+  /** Tell the other end this was on purpose. Closing the channel and the
+   *  connection in one breath usually reaches nobody, so the peer would sit on
+   *  "Connected" and then "isn't answering" for good. The connection is closed a
+   *  moment later, once the message has had time to leave. */
+  private sayGoodbye(): void {
+    const { pc, dc } = this
+    if (!pc || dc?.readyState !== 'open') return
+    try { dc.send(JSON.stringify({ v: 1, t: 'bye' })) } catch { return }
+    // Files first: nothing more may be queued behind the goodbye.
+    this.files?.abortAll(CONNECTION_CLOSED)
+    this.files = null
+    this.dc = null
+    this.pc = null
+    setTimeout(() => { dc.close(); pc.close() }, GOODBYE_MS)
   }
 
   private clearTimers(): void {
@@ -550,6 +570,7 @@ export class BeamSession {
     }
 
     channel.onmessage = (e) => {
+      if (this.disposed) return
       // Binary is file bytes; strings are control frames. The engine's ordered-
       // channel invariant (files.ts) is what makes this dispatch sufficient.
       if (typeof e.data !== 'string') {
@@ -559,6 +580,13 @@ export class BeamSession {
       let m: unknown
       try { m = JSON.parse(e.data) } catch { return }
       const f = m as { t?: string; id?: string; body?: string; at?: number; protocol?: number }
+      // The other person pressed Disconnect or started a new code. A build from
+      // before this frame ignores it.
+      if (f.t === 'bye') {
+        this.files?.abortAll(CONNECTION_CLOSED)
+        if (this.phase === 'connected') this.setPhase('ended')
+        return
+      }
       if (f.t === 'peer') {
         // An older build that knew the frame but not its shape still counts as
         // "speaks the handshake"; default it to the version that introduced it.

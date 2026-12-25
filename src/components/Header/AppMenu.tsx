@@ -4,6 +4,7 @@ import { MENU, type MenuTheme } from '@unisim/sdk'
 // lockfile the first time anyone upgrades anything, and a credits list naming a
 // package we removed is worse than no list at all.
 import credits from '../../generated/credits.json'
+import { isFinished } from '../../lib/files'
 import { useBeamStore } from '../../stores/beamStore'
 import { useThemeStore } from '../../stores/themeStore'
 
@@ -50,8 +51,8 @@ export const ABOUT = {
 export default function AppMenu() {
   const theme = useThemeStore((s) => s.effective)
   const newCode = useBeamStore((s) => s.newCode)
-  const clearMessages = useBeamStore((s) => s.clearMessages)
-  const messageCount = useBeamStore((s) => s.messages.length)
+  const clearSession = useBeamStore((s) => s.clearSession)
+  const count = useBeamStore((s) => s.messages.length + Object.values(s.transfers).filter(isFinished).length)
 
   return (
     <>
@@ -59,9 +60,9 @@ export default function AppMenu() {
       <MenuRow theme={theme} glyph="🔄" label="Start a new code" onClick={newCode} />
       <MenuRow theme={theme}
         glyph="🧹"
-        label={messageCount ? `Clear this session (${messageCount})` : 'Clear this session'}
-        onClick={clearMessages}
-        disabled={messageCount === 0}
+        label={count ? `Clear this session (${count})` : 'Clear this session'}
+        onClick={clearSession}
+        disabled={count === 0}
       />
     </>
   )

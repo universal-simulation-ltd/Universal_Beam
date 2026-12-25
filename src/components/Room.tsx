@@ -27,7 +27,7 @@ export default function Room() {
   const sas = useBeamStore((s) => s.sas)
   const send = useBeamStore((s) => s.send)
   const sendFiles = useBeamStore((s) => s.sendFiles)
-  const disconnect = useBeamStore((s) => s.disconnect)
+  const newCode = useBeamStore((s) => s.newCode)
   const peerProtocol = useBeamStore((s) => s.peerProtocol)
 
   const live = phase === 'connected'
@@ -71,10 +71,9 @@ export default function Room() {
               {live ? 'Connected' : 'Session ended'}
             </h2>
             <p className="mt-1 max-w-prose text-sm text-slate-600 dark:text-slate-400">
-              {route?.detail ??
-                (live
-                  ? 'Connected peer-to-peer.'
-                  : 'The other device disconnected. Anything below stays on screen until you close the tab.')}
+              {live
+                ? (route?.detail ?? 'Connected peer-to-peer.')
+                : 'The other device disconnected. Anything below stays on screen until you close the tab.'}
             </p>
             {live && sas && (
               <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
@@ -146,7 +145,9 @@ export default function Room() {
       <div className="flex justify-end">
         <button
           type="button"
-          onClick={disconnect}
+          // A fresh code with its room open. Only closing the session would leave
+          // a pairing card on screen with a code that nobody is listening on.
+          onClick={newCode}
           data-testid="disconnect"
           className="u-btn u-btn--sm"
         >

@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { BeamSession, type BeamMessage, type BeamPhase, type BeamRole } from '../lib/rtc'
 import type { BeamFailure, BeamRoute } from '../lib/diagnose'
-import type { BeamTransfer } from '../lib/files'
+import { isFinished, type BeamTransfer } from '../lib/files'
 import { createDiskSink, createMemorySink, supportsStreamingSave } from '../lib/fileSink'
 import { isValidCode, mintCode, normaliseCode } from '../lib/code'
 
@@ -46,7 +46,9 @@ interface BeamState {
   acceptTransfer(id: string): Promise<void>
   declineTransfer(id: string): void
   cancelTransfer(id: string): void
-  clearMessages(): void
+  /** Empty the session list: the text, and any file that has finished one way
+   *  or another. A file still on its way keeps its row. */
+  clearSession(): void
 }
 
 export const useBeamStore = create<BeamState>((set, get) => ({
@@ -148,8 +150,11 @@ export const useBeamStore = create<BeamState>((set, get) => ({
     session?.cancelTransfer(id)
   },
 
-  clearMessages() {
-    set({ messages: [] })
+  clearSession() {
+    set((s) => ({
+      messages: [],
+      transfers: Object.fromEntries(Object.entries(s.transfers).filter(([, t]) => !isFinished(t))),
+    }))
   },
 }))
 
