@@ -2,13 +2,18 @@ import { create } from 'zustand'
 import { BeamSession, type BeamMessage, type BeamPhase, type BeamRole } from '../lib/rtc'
 import type { BeamFailure, BeamRoute } from '../lib/diagnose'
 import { isFinished, type BeamTransfer } from '../lib/files'
-import { createDiskSink, createMemorySink, supportsStreamingSave } from '../lib/fileSink'
+import { createDiskSink, createMemorySink, MEMORY_WARN_BYTES, supportsStreamingSave } from '../lib/fileSink'
+import { createFolderSink, pickFolder, type DirectoryLike } from '../lib/folderSink'
 import { isValidCode, mintCode, normaliseCode } from '../lib/code'
 
 // One session at a time, held outside the store: it is an object with sockets
 // and timers, not state, and putting it in the store would tempt React into
 // treating it as a value to diff.
 let session: BeamSession | null = null
+
+/** Where files go without asking, once the user has said "all of them": into a
+ *  folder they chose, or (where a page cannot have one) the downloads. */
+export type AutoAccept = { kind: 'folder'; dir: DirectoryLike } | { kind: 'downloads' }
 
 interface BeamState {
   code: string
@@ -45,6 +50,14 @@ interface BeamState {
    *  Chrome/Edge it opens the save dialog, which needs the user's activation. */
   acceptTransfer(id: string): Promise<void>
   declineTransfer(id: string): void
+  /** Set for this connection only, and only by the user. */
+  autoAccept: AutoAccept | null
+  /** Accept this offer and every later one into one folder. Call from the click:
+   *  it opens the folder picker. */
+  acceptAllToFolder(id: string): Promise<void>
+  /** Accept this offer and every later one into the downloads. */
+  acceptAll(id: string): void
+  stopAccepting(): void
   cancelTransfer(id: string): void
   /** Empty the session list: the text, and any file that has finished one way
    *  or another. A file still on its way keeps its row. */
@@ -64,6 +77,7 @@ export const useBeamStore = create<BeamState>((set, get) => ({
   joinedFromLink: false,
   peerProtocol: null,
   peerSilent: false,
+  autoAccept: null,
 
   setCode(raw) {
     if (get().phase !== 'idle' && get().phase !== 'failed' && get().phase !== 'ended') return
@@ -91,15 +105,20 @@ export const useBeamStore = create<BeamState>((set, get) => ({
     const { code, role } = get()
     if (!isValidCode(code)) return
     session?.close()
-    set({ phase: 'idle', failure: null, route: null, signalling: false, sas: null, peerProtocol: null, peerSilent: false })
+    set({ phase: 'idle', failure: null, route: null, signalling: false, sas: null, peerProtocol: null, peerSilent: false, autoAccept: null })
 
     session = new BeamSession(code, role, {
-      onPhase: (phase) => set({ phase }),
+      // "Accept everything" was said to the device on the other end of this
+      // connection, so it ends with it: never carried to whoever pairs next.
+      onPhase: (phase) => set(phase === 'connected' ? { phase } : { phase, autoAccept: null }),
       onMessage: (msg) => set((s) => ({ messages: [...s.messages, msg] })),
       onFailure: (failure) => set({ failure }),
       onRoute: (route) => set({ route }),
       onSignalling: (signalling) => set({ signalling }),
-      onTransfer: (t) => set((s) => ({ transfers: { ...s.transfers, [t.id]: t } })),
+      onTransfer: (t) => {
+        set((s) => ({ transfers: { ...s.transfers, [t.id]: t } }))
+        if (t.dir === 'in' && t.status === 'offered' && get().autoAccept) void takeOffer(t.id)
+      },
       onSas: (sas) => set({ sas }),
       onPeerProtocol: (peerProtocol) => set({ peerProtocol }),
       onPeerSilent: (peerSilent) => set({ peerSilent }),
@@ -110,7 +129,7 @@ export const useBeamStore = create<BeamState>((set, get) => ({
   disconnect() {
     session?.close()
     session = null
-    set({ phase: 'idle', signalling: false, route: null, sas: null, peerProtocol: null, peerSilent: false })
+    set({ phase: 'idle', signalling: false, route: null, sas: null, peerProtocol: null, peerSilent: false, autoAccept: null })
   },
 
   send(body) {
@@ -142,6 +161,27 @@ export const useBeamStore = create<BeamState>((set, get) => ({
     session.acceptFile(id, createMemorySink(t.name, t.mime))
   },
 
+  async acceptAllToFolder(id) {
+    const from = session
+    if (!from || get().transfers[id]?.status !== 'offered') return
+    // The picker first, as with the save dialog: it needs the click.
+    const dir = await pickFolder()
+    // Closing the picker declines nothing. The offer is still there.
+    if (!dir || session !== from || get().phase !== 'connected') return
+    set({ autoAccept: { kind: 'folder', dir } })
+    await takeOffer(id)
+  },
+
+  acceptAll(id) {
+    if (get().phase !== 'connected') return
+    set({ autoAccept: { kind: 'downloads' } })
+    void takeOffer(id)
+  },
+
+  stopAccepting() {
+    set({ autoAccept: null })
+  },
+
   declineTransfer(id) {
     session?.declineFile(id)
   },
@@ -157,6 +197,33 @@ export const useBeamStore = create<BeamState>((set, get) => ({
     }))
   },
 }))
+
+/** Accept one offer the way "accept everything" says to. Leaves it on screen,
+ *  for the user to answer by hand, whenever that cannot be done well. */
+async function takeOffer(id: string): Promise<void> {
+  const { autoAccept, transfers } = useBeamStore.getState()
+  const t = transfers[id]
+  const from = session
+  if (!autoAccept || !from || !t || t.status !== 'offered') return
+
+  if (autoAccept.kind === 'downloads') {
+    // Held in memory until it lands, so a very large one still gets its warning
+    // and a press of its own.
+    if (t.size >= MEMORY_WARN_BYTES) return
+    from.acceptFile(id, createMemorySink(t.name, t.mime))
+    return
+  }
+
+  const sink = await createFolderSink(autoAccept.dir, t.name)
+  if (!sink) return
+  // Stopped, or a different connection, while the file was being made.
+  if (session !== from || useBeamStore.getState().autoAccept !== autoAccept) {
+    void sink.abort()
+    return
+  }
+  // An offer answered or withdrawn in the meantime aborts the sink for us.
+  from.acceptFile(id, sink)
+}
 
 /** Bootstrap from the URL. A scanned QR carries ?c=<CODE>, and the scanner
  *  joins as 'guest' so the two sides never both claim the same role — though

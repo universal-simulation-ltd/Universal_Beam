@@ -59,6 +59,10 @@ export interface ChannelLike {
  *  memory + a download everywhere else — see fileSink.ts. */
 export interface FileSink {
   kind: 'disk' | 'memory'
+  /** Set when saving into a chosen folder: its name, and the file's name there
+   *  (which differs from the sender's when that one was taken). */
+  folder?: string
+  name?: string
   write(chunk: ArrayBuffer): Promise<void>
   /** Finalise. The memory sink triggers its download here. */
   close(): Promise<void>
@@ -89,6 +93,8 @@ export interface BeamTransfer {
   bytes: number
   /** How an incoming file was kept: streamed to disk, or downloaded. */
   savedAs?: 'disk' | 'memory'
+  /** The chosen folder it went into, when there is one. */
+  folder?: string
   /** One sentence for the row when status is 'failed'. */
   error?: string
 }
@@ -284,6 +290,8 @@ export class FileTransferEngine {
     this.pendingOffer = null
     inc.sink = sink
     inc.view.savedAs = sink.kind
+    inc.view.folder = sink.folder
+    if (sink.name) inc.view.name = sink.name
     this.incoming = inc
     this.sendFrame({ t: 'file-accept', id })
     this.emit({ ...inc.view, status: 'active' })

@@ -5,6 +5,7 @@ import { asSingleLink, canReadClipboard, readClipboard, writeClipboard } from '.
 import { formatBytes, type BeamTransfer } from '../lib/files'
 import { MEMORY_WARN_BYTES, supportsStreamingSave } from '../lib/fileSink'
 import StatusPill from './StatusPill'
+import { supportsFolderSave } from '../lib/folderSink'
 
 // The connected view. Everything on this screen lives in memory in these two
 // tabs and nowhere else: there is no history, no sync and no server-side copy,
@@ -101,6 +102,8 @@ export default function Room() {
           </p>
         )}
 
+        <AcceptingAll />
+
         <Composer
           disabled={!live}
           filesDisabled={legacyPeer}
@@ -154,6 +157,29 @@ export default function Room() {
           {live ? 'Disconnect' : 'Start over'}
         </button>
       </div>
+    </div>
+  )
+}
+
+/** While files are being taken without asking, say so, and offer the way out. */
+function AcceptingAll() {
+  const autoAccept = useBeamStore((s) => s.autoAccept)
+  const stop = useBeamStore((s) => s.stopAccepting)
+  if (!autoAccept) return null
+
+  return (
+    <div
+      data-testid="accepting-all"
+      className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs leading-relaxed text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
+    >
+      <span className="min-w-0 break-words">
+        {autoAccept.kind === 'folder'
+          ? `Saving every file from the other device into “${autoAccept.dir.name}”.`
+          : 'Accepting every file from the other device into your downloads.'}
+      </span>
+      <button type="button" onClick={stop} data-testid="stop-accepting" className="u-btn u-btn--sm">
+        Stop
+      </button>
     </div>
   )
 }
@@ -329,6 +355,8 @@ function TransferRow({ t }: { t: BeamTransfer }) {
   const acceptTransfer = useBeamStore((s) => s.acceptTransfer)
   const declineTransfer = useBeamStore((s) => s.declineTransfer)
   const cancelTransfer = useBeamStore((s) => s.cancelTransfer)
+  const acceptAllToFolder = useBeamStore((s) => s.acceptAllToFolder)
+  const acceptAll = useBeamStore((s) => s.acceptAll)
 
   const time = new Date(t.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   const pct = t.size > 0 ? Math.min(100, Math.round((t.bytes / t.size) * 100)) : 100
@@ -341,7 +369,7 @@ function TransferRow({ t }: { t: BeamTransfer }) {
     t.status === 'queued' ? 'Waiting for the current transfer to finish'
     : t.status === 'offered' ? (t.dir === 'out' ? 'Waiting for the other device to accept' : 'The other device wants to send you this file')
     : t.status === 'active' ? `${formatBytes(t.bytes)} of ${formatBytes(t.size)}`
-    : t.status === 'done' ? (t.dir === 'out' ? 'Sent' : t.savedAs === 'disk' ? 'Saved where you chose' : 'Done — check your downloads')
+    : t.status === 'done' ? (t.dir === 'out' ? 'Sent' : t.folder ? `Saved in “${t.folder}”` : t.savedAs === 'disk' ? 'Saved where you chose' : 'Done — check your downloads')
     : t.status === 'declined' ? (t.dir === 'out' ? 'The other device declined' : 'Declined')
     : t.status === 'cancelled' ? 'Cancelled'
     : t.error ?? 'Failed'
@@ -406,6 +434,14 @@ function TransferRow({ t }: { t: BeamTransfer }) {
               className="u-btn u-btn--soft u-btn--sm"
             >
               {supportsStreamingSave() ? 'Save…' : 'Accept'}
+            </button>
+            <button
+              type="button"
+              onClick={() => { if (supportsFolderSave()) void acceptAllToFolder(t.id); else acceptAll(t.id) }}
+              data-testid="accept-all"
+              className="u-btn u-btn--sm"
+            >
+              {supportsFolderSave() ? 'Save all to a folder…' : 'Accept all'}
             </button>
             <button
               type="button"
