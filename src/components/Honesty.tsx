@@ -16,50 +16,14 @@
 // with no internet, this app cannot do it and LocalSend can; sending them there
 // costs nothing and is what makes the rest of the claims on this page credible.
 
-const ITEMS: { title: string; body: string }[] = [
-  {
-    title: 'Your text and files go device to device',
-    body:
-      'Once the two tabs are connected they talk directly. Everything you send is encrypted end to end by the browser itself, and no server of ours ever holds any of it — there is nothing to leak, subpoena or delete later.',
-  },
-  {
-    title: 'A server does help you pair — and only pair',
-    body:
-      'Two browsers cannot find each other unaided, so both dial out to a small rendezvous service that matches them by code and passes the connection details. It never sees what you send, and Beam hangs up on it seconds after the direct link opens.',
-  },
-  {
-    title: 'Both devices need the internet, even on the same Wi-Fi',
-    body:
-      'This is the honest limitation. A web page cannot browse your local network — no browser can, by design — so pairing always goes out to the internet and back. If you need transfers with no internet at all, use LocalSend: it is free, open source, and better at that than we can be in a tab.',
-  },
-  {
-    title: 'Some networks will not allow a direct connection',
-    body:
-      'Beam is direct-or-fail. Where a router, carrier or corporate firewall blocks peer-to-peer traffic, Beam tells you so in plain words instead of spinning — it will not quietly bounce your data through a relay to hide the problem. Putting both devices on the same Wi-Fi fixes it nearly every time.',
-  },
-  {
-    title: 'How big a file can be depends on the receiving browser',
-    body:
-      'On Chrome and Edge the receiver picks where to save and the file streams straight to disk, so size barely matters. Safari and Firefox give a web page no way to do that: the whole file sits in memory until it lands in the downloads folder, so very large transfers can fail there. Beam warns on the offer itself when that risk is real.',
-  },
-  {
-    title: 'Nothing is remembered',
-    body:
-      'No account, no history, no sync, no "send to a device that is switched off". Nothing you send is stored anywhere. What is on screen lives in these two tabs; closing one is the delete button. Reopening Beam starts an empty session with a new code.',
-  },
-  {
-    title: 'What our servers do see',
-    body:
-      'While two devices pair, the rendezvous service sees each one\'s internet address, as any website does, and so does the other device once they connect directly. That is the whole of it: Beam keeps no count of its users, and never sends your code, your text, your files or their names.',
-  },
-  {
-    title: 'It cannot mirror your clipboard',
-    body:
-      'A web page has no way to watch your clipboard in the background, so Beam will never claim to sync it. Sending is always something you press. That is a browser limit, not a feature we skipped.',
-  },
-]
+import { useT } from '../i18n'
+
+const ITEMS = [
+  'direct', 'pairing', 'internet', 'networks', 'size', 'memory', 'servers', 'clipboard',
+] as const
 
 export default function Honesty() {
+  const t = useT()
   return (
     <details
       data-testid="honesty-section"
@@ -78,11 +42,10 @@ export default function Honesty() {
             e2e/beam.e2e.ts asserts it is on the page unopened; keep it there. */}
         <div className="min-w-0">
           <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-            What Beam does, and what it cannot do
+            {t('honesty.heading')}
           </h2>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Both devices need the internet, even on the same Wi-Fi — a web page
-            cannot browse your local network.
+            {t('honesty.summary')}
           </p>
         </div>
         <svg
@@ -102,25 +65,27 @@ export default function Honesty() {
       </summary>
       <dl className="mt-4 grid gap-x-8 gap-y-5 sm:grid-cols-2">
         {ITEMS.map((item) => (
-          <div key={item.title}>
-            <dt className="text-sm font-medium text-slate-900 dark:text-slate-100">{item.title}</dt>
+          <div key={item}>
+            <dt className="text-sm font-medium text-slate-900 dark:text-slate-100">{t(`honesty.${item}_title`)}</dt>
             <dd className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-              {item.body}
+              {t(`honesty.${item}_body`)}
             </dd>
           </div>
         ))}
       </dl>
       <p className="mt-5 text-xs text-slate-500 dark:text-slate-400">
-        Need transfers with no internet at all?{' '}
-        <a
-          href="https://localsend.org"
-          target="_blank"
-          rel="noreferrer noopener"
-          className="font-medium text-slate-700 underline underline-offset-2 hover:text-orange-700 dark:text-slate-300 dark:hover:text-orange-400"
-        >
-          LocalSend
-        </a>{' '}
-        is the right tool, and it is free.
+        {t.rich('honesty.localsend', {
+          link: (
+            <a
+              href="https://localsend.org"
+              target="_blank"
+              rel="noreferrer noopener"
+              className="font-medium text-slate-700 underline underline-offset-2 hover:text-orange-700 dark:text-slate-300 dark:hover:text-orange-400"
+            >
+              LocalSend
+            </a>
+          ),
+        })}
       </p>
     </details>
   )

@@ -35,13 +35,17 @@ export interface IceEvidence {
   turnOffered: boolean
 }
 
+import type { MessageKey } from '../i18n/runtime'
+
+/** Keys into the dictionaries, not words: the card is read in whatever language
+ *  the app is in when it is shown. */
 export interface BeamFailure {
   /** One short line, the headline of the error card. */
-  headline: string
+  headline: MessageKey
   /** Two or three sentences: what happened and why. No jargon. */
-  explain: string
+  explain: MessageKey
   /** Concrete things to try, best first. May be empty. */
-  fixes: string[]
+  fixes: MessageKey[]
   /** The evidence, for a bug report. Shown behind a "details" toggle. */
   technical: string
 }
@@ -68,13 +72,9 @@ export function diagnose(e: IceEvidence): BeamFailure {
   // scanned the code yet is actively unhelpful.
   if (!e.pairedWithPeer) {
     return {
-      headline: 'The other device never joined',
-      explain:
-        'We waited in the pairing room but nothing else arrived. Either the code was never entered on the second device, or it was entered somewhere that could not reach the internet.',
-      fixes: [
-        'Check the code on the second device matches exactly.',
-        'Make sure the second device has an internet connection — pairing needs one, even when both devices are on the same Wi-Fi.',
-      ],
+      headline: 'fail.nobody_headline',
+      explain: 'fail.nobody_explain',
+      fixes: ['fail.nobody_fix_code', 'fail.nobody_fix_internet'],
       technical,
     }
   }
@@ -82,13 +82,9 @@ export function diagnose(e: IceEvidence): BeamFailure {
   // ── Paired, but the negotiation never started ─────────────────────────────
   if (!e.sdpExchanged) {
     return {
-      headline: 'The two devices could not agree on a connection',
-      explain:
-        'The other device joined, but the two browsers never finished swapping connection details. This usually means one of them closed the tab, or a browser extension is blocking WebRTC.',
-      fixes: [
-        'Try again — most of the time this is a tab that got closed mid-pair.',
-        'If you use a privacy extension that blocks WebRTC, allow it for this site.',
-      ],
+      headline: 'fail.agree_headline',
+      explain: 'fail.agree_explain',
+      fixes: ['fail.agree_fix_again', 'fail.agree_fix_extension'],
       technical,
     }
   }
@@ -99,13 +95,9 @@ export function diagnose(e: IceEvidence): BeamFailure {
   // firewall that drops outbound UDP. Nothing beyond the LAN will work.
   if (!e.localTypes.has('srflx') && !e.localTypes.has('relay')) {
     return {
-      headline: 'Your network blocks the connection we need',
-      explain:
-        'This network would not let us work out how the other device should reach you — the standard discovery request (UDP) got no reply, which is what a locked-down office or guest network usually does. On a network like this, a direct connection is only possible if both devices are on it.',
-      fixes: [
-        'Put both devices on the same Wi-Fi and try again.',
-        'If you are on a work or guest network, try a personal hotspot instead.',
-      ],
+      headline: 'fail.blocked_headline',
+      explain: 'fail.blocked_explain',
+      fixes: ['fail.blocked_fix_wifi', 'fail.blocked_fix_hotspot'],
       technical,
     }
   }
@@ -113,13 +105,9 @@ export function diagnose(e: IceEvidence): BeamFailure {
   // ── The peer never sent us a route ────────────────────────────────────────
   if (e.remoteCount === 0) {
     return {
-      headline: 'The other device never offered a way in',
-      explain:
-        'We told the other device how to reach us, but it sent nothing back. Its network is almost certainly the one blocking peer-to-peer connections.',
-      fixes: [
-        'Try again with both devices on the same Wi-Fi.',
-        'If the other device is on mobile data or a work network, that is the likely cause — a personal hotspot usually works.',
-      ],
+      headline: 'fail.silent_headline',
+      explain: 'fail.silent_explain',
+      fixes: ['fail.silent_fix_wifi', 'fail.silent_fix_hotspot'],
       technical,
     }
   }
@@ -130,15 +118,9 @@ export function diagnose(e: IceEvidence): BeamFailure {
   // help — retrying identical conditions produces an identical failure.
   const bothPublic = e.localTypes.has('srflx') && e.remoteTypes.has('srflx')
   return {
-    headline: 'These two devices cannot reach each other directly',
-    explain: bothPublic
-      ? 'Both devices found their public addresses and tried every route between them, and none got through. This is almost always a "symmetric NAT" — a router or mobile carrier that hands out a different address for every connection, so the address one device advertises is not the one the other can actually use. Universal Beam only sends peer-to-peer: it will not bounce your text through our servers to get around this, so there is nothing left to try on this pair of networks.'
-      : 'The two devices exchanged routes but none of them connected. Something between them — a firewall, a carrier, or a corporate network — is blocking peer-to-peer traffic.',
-    fixes: [
-      'Put both devices on the same Wi-Fi. On one network this works essentially every time.',
-      'A phone hotspot is the quickest workaround if a work or public network is in the way.',
-      'A VPN on either device can also cause this — turn it off and try again.',
-    ],
+    headline: 'fail.direct_headline',
+    explain: bothPublic ? 'fail.direct_explain_nat' : 'fail.direct_explain',
+    fixes: ['fail.direct_fix_wifi', 'fail.direct_fix_hotspot', 'fail.direct_fix_vpn'],
     technical,
   }
 }
@@ -153,8 +135,8 @@ export type RouteKind = 'local' | 'internet' | 'relay' | 'unknown'
 
 export interface BeamRoute {
   kind: RouteKind
-  label: string
-  detail: string
+  label: MessageKey
+  detail: MessageKey
   localType?: string
   remoteType?: string
 }
@@ -163,9 +145,8 @@ export function describeRoute(localType?: string, remoteType?: string): BeamRout
   if (localType === 'relay' || remoteType === 'relay') {
     return {
       kind: 'relay',
-      label: 'Relayed',
-      detail:
-        'The connection is going through a relay server. It is still end-to-end encrypted — the relay only sees scrambled bytes — but it is not the direct path this app aims for.',
+      label: 'route.relay_label',
+      detail: 'route.relay_detail',
       localType,
       remoteType,
     }
@@ -173,8 +154,8 @@ export function describeRoute(localType?: string, remoteType?: string): BeamRout
   if (localType === 'host' && remoteType === 'host') {
     return {
       kind: 'local',
-      label: 'Direct — over your local network',
-      detail: 'Your text goes straight across the network you are both on. It never leaves the building.',
+      label: 'route.local_label',
+      detail: 'route.local_detail',
       localType,
       remoteType,
     }
@@ -182,16 +163,16 @@ export function describeRoute(localType?: string, remoteType?: string): BeamRout
   if (localType && remoteType) {
     return {
       kind: 'internet',
-      label: 'Direct — across the internet',
-      detail: 'A direct link between the two devices. Your text does not pass through any server of ours.',
+      label: 'route.internet_label',
+      detail: 'route.internet_detail',
       localType,
       remoteType,
     }
   }
   return {
     kind: 'unknown',
-    label: 'Direct',
-    detail: 'Connected peer-to-peer. (Your browser did not report which route it chose.)',
+    label: 'route.unknown_label',
+      detail: 'route.unknown_detail',
     localType,
     remoteType,
   }

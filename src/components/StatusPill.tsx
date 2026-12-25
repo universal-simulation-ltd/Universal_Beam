@@ -1,3 +1,4 @@
+import { useT } from '../i18n'
 import { useBeamStore } from '../stores/beamStore'
 
 // One line that always tells the truth about where the session is. It is the
@@ -15,24 +16,18 @@ const TONE = {
 } as const
 
 export default function StatusPill() {
+  const t = useT()
   const phase = useBeamStore((s) => s.phase)
   const route = useBeamStore((s) => s.route)
   const silent = useBeamStore((s) => s.peerSilent) && phase === 'connected'
 
-  const label =
-    silent
-      ? "The other device isn't answering"
-      : phase === 'connected'
-        ? (route?.label ?? 'Connected')
-        : phase === 'waiting'
-          ? 'Waiting for the other device'
-          : phase === 'pairing'
-            ? 'Connecting the two devices…'
-            : phase === 'failed'
-              ? 'Not connected'
-              : phase === 'ended'
-                ? 'Session ended'
-                : 'Starting…'
+  const label = silent
+    ? t('status.silent')
+    : phase === 'connected'
+      ? t(route?.label ?? 'status.connected')
+      : phase === 'idle'
+        ? t('status.starting')
+        : t(`status.${phase}`)
 
   return (
     <span

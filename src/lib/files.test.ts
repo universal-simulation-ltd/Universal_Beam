@@ -282,11 +282,11 @@ describe('the channel dying', () => {
     r.engineB.accept(id, sink)
     await until(() => (r.lastB(id)?.bytes ?? 0) > 0, 'first bytes')
 
-    r.engineA.abortAll('The connection closed before this finished.')
-    r.engineB.abortAll('The connection closed before this finished.')
+    r.engineA.abortAll(CONNECTION_CLOSED)
+    r.engineB.abortAll(CONNECTION_CLOSED)
 
     expect(r.lastA(id)!.status).toBe('failed')
-    expect(r.lastA(id)!.error).toMatch(/connection closed/)
+    expect(r.lastA(id)!.error).toBe(CONNECTION_CLOSED)
     expect(r.lastB(id)!.status).toBe('failed')
     expect(sink.aborted).toBe(true)
   })

@@ -1,4 +1,7 @@
 import { MENU, type MenuTheme } from '@unisim/sdk'
+import { useT } from '../../i18n'
+import { TRANSLATIONS } from '../../i18n/languages'
+import { makeBasicTranslator, registerLanguages, type MessageKey } from '../../i18n/runtime'
 // Generated — `npm run credits` after any dependency change. Never edit it by
 // hand: it is read off the installed tree, so a hand-kept list drifts from the
 // lockfile the first time anyone upgrades anything, and a credits list naming a
@@ -7,6 +10,8 @@ import credits from '../../generated/credits.json'
 import { isFinished } from '../../lib/files'
 import { useBeamStore } from '../../stores/beamStore'
 import { useThemeStore } from '../../stores/themeStore'
+
+registerLanguages(TRANSLATIONS)
 
 // The per-app rows that slot into <UniversalAppsNavBar />'s `actions` prop —
 // ROWS ONLY, no trigger and no panel of its own. The SDK renders them inside
@@ -37,18 +42,28 @@ const faintFor = (theme: MenuTheme) => (theme === 'dark' ? MENU.dark.muted : LIG
 // It was the only row of an Advanced section in this menu until SDK 0.308.0
 // (James, 2026-12-16: the pill is the profile, the app's rows and Tune this
 // app; Advanced and the knowledge base live in Tune).
-export const ABOUT = {
-  repo:    'https://github.com/universal-simulation-ltd/Universal_Beam',
-  subject: 'Your files',
-  plural:  true,
-  except:  'beaming them to a device you paired with',
-  headline: 'Other transfer services keep a copy of your file on their servers.',
-  version: __APP_VERSION__,
-  credits,
-  noticesHref: 'https://github.com/universal-simulation-ltd/Universal_Beam/blob/main/THIRD-PARTY-NOTICES.md',
+// The words About writes its privacy sentence with, in every language the app
+// has: the SDK prints the whole note in English if any piece is missing one.
+const inEvery = (key: MessageKey) => ({
+  en: makeBasicTranslator('en-gb')(key),
+  ...Object.fromEntries(Object.keys(TRANSLATIONS).map((lang) => [lang, makeBasicTranslator(lang)(key)])),
+})
+
+export function aboutThisApp() {
+  return {
+    repo:    'https://github.com/universal-simulation-ltd/Universal_Beam',
+    subject: 'Your files',
+    plural:  true,
+    except:  inEvery('menu.about_except') as { en: string },
+    headline: inEvery('menu.about_headline') as { en: string },
+    version: __APP_VERSION__,
+    credits,
+    noticesHref: 'https://github.com/universal-simulation-ltd/Universal_Beam/blob/main/THIRD-PARTY-NOTICES.md',
+  }
 }
 
 export default function AppMenu() {
+  const t = useT()
   const theme = useThemeStore((s) => s.effective)
   const newCode = useBeamStore((s) => s.newCode)
   const clearSession = useBeamStore((s) => s.clearSession)
@@ -56,11 +71,11 @@ export default function AppMenu() {
 
   return (
     <>
-      <MenuLabel theme={theme}>Session</MenuLabel>
-      <MenuRow theme={theme} glyph="🔄" label="Start a new code" onClick={newCode} />
+      <MenuLabel theme={theme}>{t('menu.session')}</MenuLabel>
+      <MenuRow theme={theme} glyph="🔄" label={t('menu.new_code')} onClick={newCode} />
       <MenuRow theme={theme}
         glyph="🧹"
-        label={count ? `Clear this session (${count})` : 'Clear this session'}
+        label={count ? t('menu.clear_count', { count }) : t('menu.clear')}
         onClick={clearSession}
         disabled={count === 0}
       />

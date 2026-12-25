@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { UniversalAppsNavBar, useKeepAwake, useLeaveWarning } from '@unisim/sdk'
-import AppMenu, { ABOUT } from './components/Header/AppMenu'
+import AppMenu, { aboutThisApp } from './components/Header/AppMenu'
+import { useT } from './i18n'
 import ProductLogo from './components/Header/ProductLogo'
 import PairCard from './components/PairCard'
 import Room from './components/Room'
@@ -28,7 +29,10 @@ export const CONTAINER = 'mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8'
 
 const REPO_URL = 'https://github.com/universal-simulation-ltd/Universal_Beam'
 
+const ABOUT = aboutThisApp()
+
 export default function App() {
+  const t = useT()
   const phase = useBeamStore((s) => s.phase)
   // The RESOLVED theme: the bar and its dropdowns are inline-styled, so
   // without it they stay light in a dark app.
@@ -62,7 +66,12 @@ export default function App() {
         // product's own name — email, the hub, Sign out), as BlackBook and PDF; no greeting in the bar
         // (James, 2026-10-30: "make this style the global rule").
         accountInTune
-        personalTitle={(name) => (name ? `${/s$/i.test(name.trim()) ? `${name}’` : `${name}’s`} Beam` : 'My Beam')}
+        // Only English says “’s”, and a name ending in s takes the apostrophe alone.
+        personalTitle={(name) => {
+          if (!name) return t('app.personal_title_mine')
+          const title = t('app.personal_title', { name })
+          return /s$/i.test(name.trim()) ? title.replace(`${name}’s`, `${name}’`) : title
+        }}
         contentClassName={CONTAINER}
         product="beam"
         productLogo={<ProductLogo />}
@@ -78,12 +87,10 @@ export default function App() {
       <main className={`${CONTAINER} flex-1 py-8`}>
         <header className="mb-8">
           <h1 className="text-2xl font-semibold text-slate-900 sm:text-3xl dark:text-slate-100">
-            Send text and files straight between your devices
+            {t('app.heading')}
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-            Pair two browsers with a short code, then type, paste or drop a file
-            — notes, links, photos, anything. It goes device to device,
-            encrypted end to end, and no server of ours ever holds a byte of it.
+            {t('app.intro')}
           </p>
         </header>
 
@@ -105,23 +112,25 @@ export default function App() {
       <footer className="border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
         <div className={`${CONTAINER} flex flex-row items-center gap-3 py-4 text-xs text-slate-500 sm:gap-4 dark:text-slate-400`}>
           <span>
-            100% free — every feature, no paywalls. We pass a connection code,
-            never your text or files. Hosted by{' '}
-            <a
-              href="https://www.unisim.co.uk"
-              target="_blank"
-              rel="noreferrer"
-              className="text-slate-700 underline-offset-2 hover:text-orange-700 hover:underline dark:text-slate-300 dark:hover:text-orange-400"
-            >
-              UNI SIM
-            </a>
+            {t.rich('app.footer', {
+              host: (
+                <a
+                  href="https://www.unisim.co.uk"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-slate-700 underline-offset-2 hover:text-orange-700 hover:underline dark:text-slate-300 dark:hover:text-orange-400"
+                >
+                  UNI SIM
+                </a>
+              ),
+            })}
           </span>
           <a
             href={REPO_URL}
             target="_blank"
             rel="noreferrer"
-            aria-label="Universal Beam on GitHub"
-            title="View source on GitHub"
+            aria-label={t('app.github_label')}
+            title={t('app.github_title')}
             className="ml-auto inline-flex shrink-0 items-center gap-1.5 text-slate-600 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
           >
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5" aria-hidden="true">

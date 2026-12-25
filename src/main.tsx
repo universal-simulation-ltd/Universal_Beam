@@ -4,6 +4,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { UniversalProvider, installBoxStyles, installButtonStyles } from '@unisim/sdk'
 import App from './App'
+import { I18nRoot } from './i18n'
 import './index.css'
 
 // Noticing that this tab has gone stale used to live here, as a
@@ -79,7 +80,9 @@ installBoxStyles()
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <UniversalProvider config={universalConfig}>
-      <App />
+      <I18nRoot>
+        <App />
+      </I18nRoot>
     </UniversalProvider>
   </React.StrictMode>
 )

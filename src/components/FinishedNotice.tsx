@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { getT } from '../i18n/runtime'
 import { justFinished } from '../lib/finished'
 import type { BeamTransfer } from '../lib/files'
 import { useBeamStore } from '../stores/beamStore'
@@ -10,8 +11,9 @@ import { useBeamStore } from '../stores/beamStore'
 
 const SHOWN_MS = 5_000
 
+// Read from the store's subscription, so in the language of that moment.
 const line = (t: BeamTransfer): string =>
-  t.status === 'failed' ? `${t.name} did not get across` : t.dir === 'in' ? `${t.name} has arrived` : `${t.name} has been sent`
+  getT()(t.status === 'failed' ? 'transfer.not_across' : t.dir === 'in' ? 'transfer.arrived' : 'transfer.been_sent', { name: t.name })
 
 export default function FinishedNotice() {
   const [text, setText] = useState('')

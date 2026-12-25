@@ -26,6 +26,16 @@ opens, Beam **closes the WebSocket** — so the server is not merely trusted to
 stay out of the payload path, it is removed from it. There is an end-to-end test
 that asserts exactly that ([`e2e/beam.spec.ts`](e2e/beam.spec.ts)).
 
+## Receiving files
+
+Each file is offered first and nothing moves until you say so. **Save…** takes
+one; **Save all to a folder…** (Chrome and Edge) or **Accept all** (elsewhere)
+takes that file and every later one from the same connected device, until you
+press Stop or the connection ends. Files saved into a folder never replace one
+already there.
+
+The app speaks the suite's eight languages (`src/i18n/`).
+
 ## What it deliberately cannot do
 
 These are on the page in the app itself, not just here. Each is a browser limit

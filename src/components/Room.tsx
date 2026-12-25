@@ -1,3 +1,4 @@
+import { useT } from '../i18n'
 import { useEffect, useRef, useState } from 'react'
 import { GrowingTextarea, useFileDrop } from '@unisim/sdk'
 import { useBeamStore } from '../stores/beamStore'
@@ -21,6 +22,7 @@ type TimelineItem =
   | { kind: 'file'; key: string; at: number; t: BeamTransfer }
 
 export default function Room() {
+  const t = useT()
   const messages = useBeamStore((s) => s.messages)
   const transfers = useBeamStore((s) => s.transfers)
   const route = useBeamStore((s) => s.route)
@@ -69,21 +71,20 @@ export default function Room() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-              {live ? 'Connected' : 'Session ended'}
+              {t(live ? 'status.connected' : 'status.ended')}
             </h2>
             <p className="mt-1 max-w-prose text-sm text-slate-600 dark:text-slate-400">
-              {live
-                ? (route?.detail ?? 'Connected peer-to-peer.')
-                : 'The other device disconnected. Anything below stays on screen until you close the tab.'}
+              {t(live ? (route?.detail ?? 'room.connected_detail') : 'room.ended_detail')}
             </p>
             {live && sas && (
               <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-                Safety check: both devices should show{' '}
-                <strong data-testid="sas" className="code-display font-semibold text-slate-700 dark:text-slate-200">
-                  {sas}
-                </strong>
-                {' '}— if they differ, something is sitting between you. Worth a
-                glance before sending anything sensitive.
+                {t.rich('room.sas', {
+                  code: (
+                    <strong data-testid="sas" className="code-display font-semibold text-slate-700 dark:text-slate-200">
+                      {sas}
+                    </strong>
+                  ),
+                })}
               </p>
             )}
           </div>
@@ -95,10 +96,7 @@ export default function Room() {
             data-testid="legacy-peer"
             className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-800 dark:bg-amber-950 dark:text-amber-200"
           >
-            The other device is running an older version of Beam. Text still
-            crosses, but it cannot receive files — an older build drops the
-            offer without saying anything, which is why sending one would look
-            like nothing happening. Ask them to reload the page, then try again.
+            {t('room.legacy')}
           </p>
         )}
 
@@ -119,17 +117,16 @@ export default function Room() {
         // Boxes, C), the tab its heading.
         className="u-box u-box--key border-slate-200 bg-white px-4 pb-4 pt-7 sm:px-6 sm:pb-6 dark:border-slate-700 dark:bg-slate-900"
       >
-        <h2 className="u-box__key">This session</h2>
+        <h2 className="u-box__key">{t('room.history')}</h2>
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Kept in this tab only — never uploaded, never saved
+          {t('room.history_note')}
         </p>
 
         {timeline.length === 0 ? (
           // Nothing in frame yet: an empty Viewfinder (BRANDING.md → Boxes,
           // D · empty), all four corners muted and no outline.
           <p className="u-box u-box--frame u-box--empty mt-4 px-4 py-6 text-sm text-slate-500 dark:text-slate-400">
-            Nothing sent yet. Type or paste above — or send a file — and it
-            appears on the other device straight away.
+            {t('room.empty')}
           </p>
         ) : (
           <ul className="mt-4 max-h-[26rem] space-y-3 overflow-y-auto pr-1">
@@ -154,7 +151,7 @@ export default function Room() {
           data-testid="disconnect"
           className="u-btn u-btn--sm"
         >
-          {live ? 'Disconnect' : 'Start over'}
+          {t(live ? 'room.disconnect' : 'room.start_over')}
         </button>
       </div>
     </div>
@@ -163,6 +160,7 @@ export default function Room() {
 
 /** While files are being taken without asking, say so, and offer the way out. */
 function AcceptingAll() {
+  const t = useT()
   const autoAccept = useBeamStore((s) => s.autoAccept)
   const stop = useBeamStore((s) => s.stopAccepting)
   if (!autoAccept) return null
@@ -174,11 +172,11 @@ function AcceptingAll() {
     >
       <span className="min-w-0 break-words">
         {autoAccept.kind === 'folder'
-          ? `Saving every file from the other device into “${autoAccept.dir.name}”.`
-          : 'Accepting every file from the other device into your downloads.'}
+          ? t('room.accepting_folder', { folder: autoAccept.dir.name })
+          : t('room.accepting_downloads')}
       </span>
       <button type="button" onClick={stop} data-testid="stop-accepting" className="u-btn u-btn--sm">
-        Stop
+        {t('room.stop')}
       </button>
     </div>
   )
@@ -196,6 +194,7 @@ function Composer({
   onSend: (body: string) => boolean
   onSendFiles: (files: Iterable<File>) => void
 }) {
+  const t = useT()
   const [draft, setDraft] = useState('')
   const [pasteHint, setPasteHint] = useState(false)
   const ref = useRef<HTMLTextAreaElement>(null)
@@ -237,8 +236,8 @@ function Composer({
           }
         }}
         rows={4}
-        placeholder="Type or paste anything — a note, a link, a code…"
-        aria-label="Text to send"
+        placeholder={t('room.placeholder')}
+        aria-label={t('room.text_label')}
         data-testid="composer"
         className="w-full resize-y rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-200 disabled:bg-slate-50 disabled:text-slate-400 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100 dark:focus:ring-orange-900 dark:disabled:bg-slate-900"
       />
@@ -256,18 +255,18 @@ function Composer({
               <path d="M22 2 11 13M22 2l-7 20-4-9-9-4z" />
             </svg>
           </span>
-          Send
+          {t('room.send')}
         </button>
         <input {...picker.inputProps} className="hidden" data-testid="file-input" />
         <button
           type="button"
           onClick={picker.open}
           disabled={noFiles}
-          title={filesDisabled ? 'The other device is on an older version of Beam and cannot receive files' : undefined}
+          title={filesDisabled ? t('room.send_file_old') : undefined}
           data-testid="send-file"
           className="u-btn"
         >
-          Send a file
+          {t('room.send_file')}
         </button>
         {canReadClipboard() && (
           <button
@@ -277,20 +276,17 @@ function Composer({
             data-testid="paste"
             className="u-btn"
           >
-            Paste from clipboard
+            {t('room.paste')}
           </button>
         )}
         <span className="ml-auto text-xs text-slate-400 dark:text-slate-500">
-          Enter sends · Shift+Enter for a new line
-          {!filesDisabled && ' · drop a file anywhere here'}
+          {t(filesDisabled ? 'room.keys' : 'room.keys_drop')}
         </span>
       </div>
 
       {pasteHint && (
         <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-          Your browser would not hand over the clipboard — press Ctrl/Cmd-V in
-          the box above instead. (Beam never reads your clipboard on its own; no
-          web page can.)
+          {t('room.paste_hint')}
         </p>
       )}
     </div>
@@ -298,6 +294,7 @@ function Composer({
 }
 
 function MessageRow({ body, dir, at }: { body: string; dir: 'in' | 'out'; at: number }) {
+  const t = useT()
   const [copied, setCopied] = useState(false)
   const link = asSingleLink(body)
 
@@ -307,7 +304,7 @@ function MessageRow({ body, dir, at }: { body: string; dir: 'in' | 'out'; at: nu
     return () => clearTimeout(t)
   }, [copied])
 
-  const time = new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  const time = new Date(at).toLocaleTimeString(t.locale, { hour: '2-digit', minute: '2-digit' })
 
   return (
     <li
@@ -319,7 +316,7 @@ function MessageRow({ body, dir, at }: { body: string; dir: 'in' | 'out'; at: nu
       }`}
     >
       <div className="flex items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
-        <span className="font-medium">{dir === 'in' ? 'Received' : 'Sent'}</span>
+        <span className="font-medium">{t(dir === 'in' ? 'room.received' : 'room.sent')}</span>
         <span>{time}</span>
       </div>
       <p className="mt-1.5 break-words whitespace-pre-wrap text-sm text-slate-900 dark:text-slate-100">
@@ -331,7 +328,7 @@ function MessageRow({ body, dir, at }: { body: string; dir: 'in' | 'out'; at: nu
           onClick={() => { void writeClipboard(body).then(setCopied) }}
           className="u-btn u-btn--sm"
         >
-          {copied ? 'Copied' : 'Copy'}
+          {t(copied ? 'room.copied' : 'room.copy')}
         </button>
         {link && (
           <a
@@ -340,7 +337,7 @@ function MessageRow({ body, dir, at }: { body: string; dir: 'in' | 'out'; at: nu
             rel="noreferrer noopener"
             className="u-btn u-btn--sm"
           >
-            Open link
+            {t('room.open_link')}
           </a>
         )}
       </div>
@@ -352,13 +349,14 @@ function MessageRow({ body, dir, at }: { body: string; dir: 'in' | 'out'; at: nu
 // accept prompt and the receipt, so a transfer never jumps around the screen
 // as it moves through its life.
 function TransferRow({ t }: { t: BeamTransfer }) {
+  const tr = useT()
   const acceptTransfer = useBeamStore((s) => s.acceptTransfer)
   const declineTransfer = useBeamStore((s) => s.declineTransfer)
   const cancelTransfer = useBeamStore((s) => s.cancelTransfer)
   const acceptAllToFolder = useBeamStore((s) => s.acceptAllToFolder)
   const acceptAll = useBeamStore((s) => s.acceptAll)
 
-  const time = new Date(t.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  const time = new Date(t.at).toLocaleTimeString(tr.locale, { hour: '2-digit', minute: '2-digit' })
   const pct = t.size > 0 ? Math.min(100, Math.round((t.bytes / t.size) * 100)) : 100
   const incomingOffer = t.dir === 'in' && t.status === 'offered'
   // The Firefox/Safari honesty: no streaming save means the whole file sits in
@@ -366,13 +364,13 @@ function TransferRow({ t }: { t: BeamTransfer }) {
   const memoryWarning = incomingOffer && !supportsStreamingSave() && t.size >= MEMORY_WARN_BYTES
 
   const statusLine: string =
-    t.status === 'queued' ? 'Waiting for the current transfer to finish'
-    : t.status === 'offered' ? (t.dir === 'out' ? 'Waiting for the other device to accept' : 'The other device wants to send you this file')
-    : t.status === 'active' ? `${formatBytes(t.bytes)} of ${formatBytes(t.size)}`
-    : t.status === 'done' ? (t.dir === 'out' ? 'Sent' : t.folder ? `Saved in “${t.folder}”` : t.savedAs === 'disk' ? 'Saved where you chose' : 'Done — check your downloads')
-    : t.status === 'declined' ? (t.dir === 'out' ? 'The other device declined' : 'Declined')
-    : t.status === 'cancelled' ? 'Cancelled'
-    : t.error ?? 'Failed'
+    t.status === 'queued' ? tr('transfer.queued')
+    : t.status === 'offered' ? tr(t.dir === 'out' ? 'transfer.waiting_accept' : 'transfer.offered')
+    : t.status === 'active' ? tr('transfer.progress', { done: formatBytes(t.bytes), total: formatBytes(t.size) })
+    : t.status === 'done' ? (t.dir === 'out' ? tr('transfer.done_sent') : t.folder ? tr('transfer.done_folder', { folder: t.folder }) : tr(t.savedAs === 'disk' ? 'transfer.done_disk' : 'transfer.done_downloads'))
+    : t.status === 'declined' ? tr(t.dir === 'out' ? 'transfer.declined_by_them' : 'transfer.declined')
+    : t.status === 'cancelled' ? tr('transfer.cancelled')
+    : tr(t.error ?? 'transfer.failed')
 
   return (
     <li
@@ -385,7 +383,7 @@ function TransferRow({ t }: { t: BeamTransfer }) {
       }`}
     >
       <div className="flex items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
-        <span className="font-medium">{t.dir === 'in' ? 'Incoming file' : 'Sending file'}</span>
+        <span className="font-medium">{tr(t.dir === 'in' ? 'transfer.incoming' : 'transfer.outgoing')}</span>
         <span>{time}</span>
       </div>
 
@@ -417,10 +415,7 @@ function TransferRow({ t }: { t: BeamTransfer }) {
 
       {memoryWarning && (
         <p className="mt-1.5 rounded-lg bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-800 dark:bg-amber-950 dark:text-amber-200">
-          This browser cannot stream a file to disk, so the whole{' '}
-          {formatBytes(t.size)} sits in memory until it lands in your downloads.
-          A file this size may fail partway — Chrome or Edge would save it
-          straight to disk instead.
+          {tr('transfer.memory', { size: formatBytes(t.size) })}
         </p>
       )}
 
@@ -433,7 +428,7 @@ function TransferRow({ t }: { t: BeamTransfer }) {
               data-testid="accept-file"
               className="u-btn u-btn--soft u-btn--sm"
             >
-              {supportsStreamingSave() ? 'Save…' : 'Accept'}
+              {tr(supportsStreamingSave() ? 'transfer.save' : 'transfer.accept')}
             </button>
             <button
               type="button"
@@ -441,7 +436,7 @@ function TransferRow({ t }: { t: BeamTransfer }) {
               data-testid="accept-all"
               className="u-btn u-btn--sm"
             >
-              {supportsFolderSave() ? 'Save all to a folder…' : 'Accept all'}
+              {tr(supportsFolderSave() ? 'transfer.save_all' : 'transfer.accept_all')}
             </button>
             <button
               type="button"
@@ -449,7 +444,7 @@ function TransferRow({ t }: { t: BeamTransfer }) {
               data-testid="decline-file"
               className="u-btn u-btn--sm"
             >
-              Decline
+              {tr('transfer.decline')}
             </button>
           </>
         )}
@@ -460,7 +455,7 @@ function TransferRow({ t }: { t: BeamTransfer }) {
             data-testid="cancel-file"
             className="u-btn u-btn--sm"
           >
-            Cancel
+            {tr('transfer.cancel')}
           </button>
         )}
       </div>

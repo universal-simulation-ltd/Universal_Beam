@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { describeRoute, diagnose, type IceEvidence } from './diagnose'
+import { describeRoute as routeKeys, diagnose as failureKeys, type IceEvidence } from './diagnose'
+import { getT } from '../i18n/runtime'
+
+// The functions answer in dictionary keys; the assertions read the English.
+const diagnose = (e: IceEvidence) => {
+  const f = failureKeys(e)
+  const t = getT()
+  return { ...f, headline: t(f.headline), explain: t(f.explain), fixes: f.fixes.map((k) => t(k)) }
+}
+const describeRoute = (local?: string, remote?: string) => {
+  const r = routeKeys(local, remote)
+  return { ...r, label: getT()(r.label), detail: getT()(r.detail) }
+}
 
 // diagnose() is the product's failure surface. Because Beam is direct-or-fail
 // with no paid TURN, a real slice of connections cannot succeed — and the ONLY

@@ -24,6 +24,8 @@
 // sink's business (fileSink.ts), which is also what makes the whole protocol
 // testable with two engines and a fake channel (files.test.ts).
 
+import type { MessageKey } from '../i18n/runtime'
+
 /** 64 KiB — the largest data-channel message that is safe across every
  *  browser pairing. Chromium accepts 256 KiB, but the SCTP interop floor is
  *  64 KiB and a bigger chunk buys nothing once backpressure is real. */
@@ -35,7 +37,7 @@ export const HIGH_WATER = 4 * 1024 * 1024
 export const LOW_WATER = 512 * 1024
 
 /** Why a transfer failed when the other device went away. */
-export const CONNECTION_CLOSED = 'The connection closed before this finished.'
+export const CONNECTION_CLOSED = 'transfer.err_closed'
 
 /** Progress callbacks fire at most once per this many bytes (plus every state
  *  change). Every 64 KiB chunk would be thousands of store updates per file. */
@@ -95,8 +97,8 @@ export interface BeamTransfer {
   savedAs?: 'disk' | 'memory'
   /** The chosen folder it went into, when there is one. */
   folder?: string
-  /** One sentence for the row when status is 'failed'. */
-  error?: string
+  /** One sentence for the row when status is 'failed', as a dictionary key. */
+  error?: MessageKey
 }
 
 /** Is any file crossing right now, in either direction? An offer nobody has
@@ -238,7 +240,7 @@ export class FileTransferEngine {
       if (out.cancelled || this.closed || this.lost()) return
       // The likely cause: the File was moved or deleted under us mid-read.
       this.sendFrame({ t: 'file-cancel', id: out.id })
-      this.emit({ ...out.view, status: 'failed', error: 'The file could not be read from disk.' })
+      this.emit({ ...out.view, status: 'failed', error: 'transfer.err_read' })
     } finally {
       if (this.current === out) this.current = null
       this.pump()
@@ -339,7 +341,7 @@ export class FileTransferEngine {
       this.sendFrame({ t: 'file-cancel', id: inc.id })
       void sink.abort()
       if (this.incoming === inc) this.incoming = null
-      this.emit({ ...inc.view, status: 'failed', error: 'Saving failed on this device.' })
+      this.emit({ ...inc.view, status: 'failed', error: 'transfer.err_save' })
     })
     this.progress(inc.view, inc.view.bytes)
   }
@@ -387,13 +389,13 @@ export class FileTransferEngine {
           if (inc.writeFailed) return
           if (inc.view.bytes !== inc.view.size) {
             await inc.sink?.abort()
-            this.emit({ ...inc.view, status: 'failed', error: 'The transfer ended before the whole file arrived.' })
+            this.emit({ ...inc.view, status: 'failed', error: 'transfer.err_short' })
             return
           }
           await inc.sink?.close()
           this.emit({ ...inc.view, status: 'done' })
         }).catch(() => {
-          this.emit({ ...inc.view, status: 'failed', error: 'Saving failed on this device.' })
+          this.emit({ ...inc.view, status: 'failed', error: 'transfer.err_save' })
         })
         return
       }
@@ -418,7 +420,7 @@ export class FileTransferEngine {
 
   /** The channel died — connection closed, tab closing, session torn down.
    *  Everything in flight fails honestly; everything finished stays finished. */
-  abortAll(reason: string): void {
+  abortAll(reason: MessageKey): void {
     if (this.closed) return
     this.closed = true
     this.drainWaiter?.()

@@ -1,3 +1,4 @@
+import { useT } from '../i18n'
 import { useId, useState } from 'react'
 import { useBeamStore } from '../stores/beamStore'
 import { writeClipboard } from '../lib/clipboard'
@@ -15,6 +16,7 @@ import { writeClipboard } from '../lib/clipboard'
 // (lib/diagnose.ts), never from a guess — where we don't know, it says so.
 
 export default function FailureCard() {
+  const t = useT()
   const failure = useBeamStore((s) => s.failure)
   const retry = useBeamStore((s) => s.connect)
   const newCode = useBeamStore((s) => s.newCode)
@@ -31,22 +33,22 @@ export default function FailureCard() {
       className="rounded-2xl border border-rose-200 bg-rose-50 p-6 dark:border-rose-900 dark:bg-rose-950/50"
     >
       <h2 className="text-base font-semibold text-rose-900 dark:text-rose-100">
-        {failure.headline}
+        {t(failure.headline)}
       </h2>
       <p className="mt-2 max-w-prose text-sm leading-relaxed text-rose-900/90 dark:text-rose-100/90">
-        {failure.explain}
+        {t(failure.explain)}
       </p>
 
       {failure.fixes.length > 0 && (
         <>
           <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-rose-800/80 dark:text-rose-200/80">
-            Worth trying
+            {t('fail.worth_trying')}
           </p>
           <ul className="mt-2 space-y-1.5 text-sm text-rose-900/90 dark:text-rose-100/90">
             {failure.fixes.map((fix) => (
               <li key={fix} className="flex gap-2">
                 <span aria-hidden className="select-none">•</span>
-                <span>{fix}</span>
+                <span>{t(fix)}</span>
               </li>
             ))}
           </ul>
@@ -60,14 +62,14 @@ export default function FailureCard() {
           data-testid="retry"
           className="u-btn u-btn--primary"
         >
-          Try the same code again
+          {t('fail.retry')}
         </button>
         <button
           type="button"
           onClick={newCode}
           className="u-btn"
         >
-          Start a new code
+          {t('menu.new_code')}
         </button>
       </div>
 
@@ -79,7 +81,7 @@ export default function FailureCard() {
           aria-controls={technicalId}
           className="text-xs font-medium text-rose-800/80 underline-offset-2 hover:underline dark:text-rose-200/80"
         >
-          {showTechnical ? 'Hide technical details' : 'Technical details'}
+          {t(showTechnical ? 'fail.hide_technical' : 'fail.show_technical')}
         </button>
         {showTechnical && (
           <div id={technicalId} className="mt-2">
@@ -91,7 +93,7 @@ export default function FailureCard() {
               onClick={() => { void writeClipboard(failure.technical).then(setCopied) }}
               className="mt-2 text-xs font-medium text-rose-800/80 underline-offset-2 hover:underline dark:text-rose-200/80"
             >
-              {copied ? 'Copied' : 'Copy for a bug report'}
+              {t(copied ? 'room.copied' : 'fail.copy_report')}
             </button>
           </div>
         )}

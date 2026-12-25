@@ -1,3 +1,4 @@
+import { useT } from '../i18n'
 import { UpdateNotice } from '@unisim/sdk'
 import { joinUrl, useBeamStore } from '../stores/beamStore'
 
@@ -22,12 +23,14 @@ import { joinUrl, useBeamStore } from '../stores/beamStore'
 // data channel, and reloading while waiting would swap the code out from under
 // somebody walking across the house to scan it. The user picks the moment.
 export default function UpdateBanner() {
+  const t = useT()
   const code = useBeamStore((s) => s.code)
 
   return (
     <UpdateNotice
       className="rounded-2xl"
-      message="A newer version of Beam is ready. This tab is still running the old one — reload to pick it up, or the other device may not be able to send you files."
+      message={t('app.update')}
+      actionLabel={t('app.reload')}
       onReload={() => {
         if (code) window.location.replace(joinUrl(code))
         else window.location.reload()

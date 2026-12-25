@@ -1,3 +1,4 @@
+import { useT } from '../i18n'
 import { useEffect, useState } from 'react'
 import { joinUrl, useBeamStore } from '../stores/beamStore'
 import { WAITING_NUDGE_MS } from '../lib/rtc'
@@ -20,6 +21,7 @@ import StatusPill from './StatusPill'
 // <details>, so the browser handles keyboard, focus and find-in-page for us.
 
 export default function PairCard() {
+  const t = useT()
   const code = useBeamStore((s) => s.code)
   const phase = useBeamStore((s) => s.phase)
   const joinedFromLink = useBeamStore((s) => s.joinedFromLink)
@@ -35,14 +37,14 @@ export default function PairCard() {
           (BRANDING.md → Boxes, C), its tab naming it. The status stays on
           the pill and in its words. */}
       <section className="u-box u-box--key border-slate-200 bg-white px-6 pb-6 pt-7 dark:border-slate-700 dark:bg-slate-900">
-        <span className="u-box__key">Pairing code</span>
+        <span className="u-box__key">{t('pair.key')}</span>
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-              {joinedFromLink ? 'Joining with this code' : 'Your code'}
+              {t(joinedFromLink ? 'pair.joining' : 'pair.yours')}
             </h2>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-              Open Beam on the other device and enter it, or scan the square.
+              {t('pair.open_other')}
             </p>
           </div>
           <StatusPill />
@@ -66,7 +68,7 @@ export default function PairCard() {
               type="button"
               onClick={() => setEnlarged(true)}
               data-testid="enlarge-qr"
-              aria-label="Enlarge the QR code"
+              aria-label={t('pair.enlarge')}
               // The square is there to be framed by the other device's
               // camera: the suite's Viewfinder (BRANDING.md → Boxes, D), its
               // leading corner lit because the code is in frame. The frame
@@ -82,13 +84,13 @@ export default function PairCard() {
                 <UnisimQr value={link} size={160} enlargeable={false} data-testid="pair-qr" />
               </span>
               <span className="mt-2 block text-center text-[11px] font-medium text-slate-500 transition group-hover:text-orange-700 dark:text-slate-400">
-                Tap to enlarge
+                {t('pair.tap_enlarge')}
               </span>
             </button>
             <CopyButton
               text={link}
-              idle="Copy the link"
-              done="Link copied"
+              idle={t('pair.copy_link')}
+              done={t('pair.link_copied')}
               testId="copy-link"
             />
           </div>
@@ -96,9 +98,9 @@ export default function PairCard() {
         {enlarged && link && (
           <QrLightbox
             value={link}
-            label="the pairing link"
-            title="Point the other device's camera at this code"
-            hint="It opens Beam already joined to this session. Struggling? Turn your screen brightness up, and pull the camera back a little so the whole code is in frame."
+            label={t('pair.qr_label')}
+            title={t('pair.qr_title')}
+            hint={t('pair.qr_hint')}
             onClose={() => setEnlarged(false)}
           />
         )}
@@ -111,7 +113,7 @@ export default function PairCard() {
           data-testid="new-code"
           className="u-btn mt-5 w-full"
         >
-          Start a new code
+          {t('menu.new_code')}
         </button>
       </section>
 
@@ -124,7 +126,7 @@ export default function PairCard() {
           className="flex cursor-pointer list-none items-center justify-between gap-3 outline-none focus-visible:ring-2 focus-visible:ring-orange-200 dark:focus-visible:ring-orange-900 [&::-webkit-details-marker]:hidden"
         >
           <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-            Got a code from the other device?
+            {t('pair.join_heading')}
           </h2>
           <svg
             viewBox="0 0 20 20"
@@ -143,20 +145,16 @@ export default function PairCard() {
         </summary>
 
         <p className="mt-3 text-sm text-slate-600 dark:text-slate-400">
-          Type it here instead. Whichever device enters the other&rsquo;s code, the
-          result is the same — once you are connected, either end can send.
+          {t('pair.join_intro')}
         </p>
         <JoinForm onJoin={joinCode} busy={phase === 'pairing'} />
 
         <div className="mt-6 rounded-lg bg-slate-50 p-4 text-xs leading-relaxed text-slate-600 dark:bg-slate-800 dark:text-slate-400">
           <p className="font-medium text-slate-700 dark:text-slate-300">
-            Both devices need the internet to find each other.
+            {t('pair.internet_title')}
           </p>
           <p className="mt-1">
-            Even sitting on the same Wi-Fi. A web page cannot look around your
-            local network — no browser can — so the two tabs are introduced
-            through a tiny rendezvous service that passes the connection code and
-            nothing else. After that they talk directly and it drops out.
+            {t('pair.internet_body')}
           </p>
         </div>
       </details>
@@ -165,6 +163,7 @@ export default function PairCard() {
 }
 
 function JoinForm({ onJoin, busy }: { onJoin: (code: string) => void; busy: boolean }) {
+  const t = useT()
   const [value, setValue] = useState('')
   const cleaned = normaliseCode(value)
   const ready = isValidCode(cleaned)
@@ -187,7 +186,7 @@ function JoinForm({ onJoin, busy }: { onJoin: (code: string) => void; busy: bool
         value={value}
         onChange={(e) => setValue(e.target.value)}
         placeholder="ABC234"
-        aria-label="Code from the other device"
+        aria-label={t('pair.input_label')}
         data-testid="join-input"
         className="code-display min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-center text-lg uppercase text-slate-900 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-200 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100 dark:focus:ring-orange-900"
       />
@@ -197,7 +196,7 @@ function JoinForm({ onJoin, busy }: { onJoin: (code: string) => void; busy: bool
         data-testid="join-submit"
         className="u-btn u-btn--primary"
       >
-        Connect
+        {t('pair.connect')}
       </button>
     </form>
   )
@@ -207,6 +206,7 @@ function JoinForm({ onJoin, busy }: { onJoin: (code: string) => void; busy: bool
  *  while they walk to another room. So we never time out the wait; after a
  *  while we just gently suggest the obvious thing, without implying failure. */
 function WaitingNudge() {
+  const t = useT()
   const phase = useBeamStore((s) => s.phase)
   const [nudge, setNudge] = useState(false)
 
@@ -222,9 +222,7 @@ function WaitingNudge() {
   if (!nudge || phase !== 'waiting') return null
   return (
     <p className="mt-5 rounded-lg bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-800 dark:bg-amber-950 dark:text-amber-200">
-      Still nobody. The code stays valid for as long as this tab is open, so
-      there is no rush — but if the other device has already entered it, check
-      the characters match and that it has an internet connection.
+      {t('pair.nudge')}
     </p>
   )
 }
