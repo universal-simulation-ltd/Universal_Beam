@@ -6,6 +6,7 @@ import PairCard from './components/PairCard'
 import Room from './components/Room'
 import FailureCard from './components/FailureCard'
 import Honesty from './components/Honesty'
+import FinishedNotice from './components/FinishedNotice'
 import UpdateBanner from './components/UpdateBanner'
 import { isTransferring } from './lib/files'
 import { initFromUrl, useBeamStore } from './stores/beamStore'
@@ -98,6 +99,8 @@ export default function App() {
           <Honesty />
         </div>
       </main>
+
+      <FinishedNotice />
 
       <footer className="border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
         <div className={`${CONTAINER} flex flex-row items-center gap-3 py-4 text-xs text-slate-500 sm:gap-4 dark:text-slate-400`}>

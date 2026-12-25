@@ -58,6 +58,8 @@ test('one press takes every file into the folder, and writes over nothing', asyn
   const done = b.locator('[data-testid="transfer-in"][data-status="done"]')
   await expect(done).toHaveCount(2)
   await expect(b.getByTestId('accepting-all')).toBeVisible()
+  await expect(a.getByTestId('finished-notice')).toHaveText('photo.bin has been sent')
+  await expect(b.getByTestId('finished-notice')).toHaveText('photo (2).bin has arrived')
   expect(await folder(b)).toEqual({ 'photo.bin': sha256(first), 'photo (2).bin': sha256(second) })
 
   // Stopped: the next one waits to be asked about again.
