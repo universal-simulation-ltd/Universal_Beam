@@ -33,11 +33,11 @@ export default function StatusPill() {
     <span
       data-testid="status-pill"
       data-phase={phase}
-      className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium ${TONE[silent ? 'waiting' : phase]}`}
+      className={`inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-1 text-xs font-medium ${TONE[silent ? 'waiting' : phase]}`}
     >
       <span
         aria-hidden
-        className={`w-1.5 h-1.5 rounded-full bg-current ${phase === 'waiting' || phase === 'pairing' ? 'beam-pulse' : ''}`}
+        className={`w-1.5 h-1.5 shrink-0 rounded-full bg-current ${phase === 'waiting' || phase === 'pairing' ? 'beam-pulse' : ''}`}
       />
       {label}
     </span>

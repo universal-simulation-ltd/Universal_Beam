@@ -38,8 +38,8 @@ export default function PairCard() {
           the pill and in its words. */}
       <section className="u-box u-box--key border-slate-200 bg-white px-6 pb-6 pt-7 dark:border-slate-700 dark:bg-slate-900">
         <span className="u-box__key">{t('pair.key')}</span>
-        <div className="flex items-start justify-between gap-3">
-          <div>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 flex-1 basis-56">
             <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
               {t(joinedFromLink ? 'pair.joining' : 'pair.yours')}
             </h2>
@@ -83,7 +83,7 @@ export default function PairCard() {
               <span className="block rounded-md bg-white p-2">
                 <UnisimQr value={link} size={160} enlargeable={false} data-testid="pair-qr" />
               </span>
-              <span className="mt-2 block text-center text-[11px] font-medium text-slate-500 transition group-hover:text-orange-700 dark:text-slate-400">
+              <span className="mt-2 block text-center text-[11px] font-medium text-slate-500 transition group-hover:text-orange-700 dark:text-slate-400 dark:group-hover:text-orange-400">
                 {t('pair.tap_enlarge')}
               </span>
             </button>

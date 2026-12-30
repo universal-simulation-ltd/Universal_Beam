@@ -37,7 +37,7 @@ export default function Room() {
   // Null means "not decided yet" — warning during that window would flash a
   // scary sentence at every healthy pairing for the first few seconds.
   const legacyPeer = peerProtocol !== null && peerProtocol < 2
-  const listEnd = useRef<HTMLDivElement>(null)
+  const listEnd = useRef<HTMLLIElement>(null)
 
   // `clickToBrowse` off: this zone is the whole connected panel, and it already
   // contains a textarea and four buttons — making it one big button too would be
@@ -137,7 +137,7 @@ export default function Room() {
                 <TransferRow key={item.key} t={item.t} />
               ),
             )}
-            <div ref={listEnd} />
+            <li ref={listEnd} aria-hidden="true" className="mt-0" />
           </ul>
         )}
       </section>
@@ -279,7 +279,8 @@ function Composer({
             {t('room.paste')}
           </button>
         )}
-        <span className="ml-auto text-xs text-slate-400 dark:text-slate-500">
+        {/* Keyboard and dragging, so not for a touch screen. */}
+        <span className="ml-auto text-xs text-slate-500 pointer-coarse:hidden dark:text-slate-400">
           {t(filesDisabled ? 'room.keys' : 'room.keys_drop')}
         </span>
       </div>
