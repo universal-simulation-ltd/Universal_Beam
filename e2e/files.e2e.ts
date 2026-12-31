@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { expect, test, type Browser, type Page } from '@playwright/test'
+import { devices, expect, test, type Browser, type Page } from '@playwright/test'
 
 // Files, for real: two isolated browser contexts, the live rendezvous, an
 // actual RTCDataChannel, and megabytes of random bytes that must arrive
@@ -100,6 +100,53 @@ test.describe('beaming a file', () => {
 
     await a.context().close()
     await b.context().close()
+  })
+
+  test('closing the Save window leaves the offer open', async ({ browser }) => {
+    test.setTimeout(120_000)
+    const [a, b] = await pairTwo(browser)
+    // Now the Chrome path, with somebody closing the dialog.
+    await b.evaluate(() => {
+      Object.defineProperty(window, 'showSaveFilePicker', {
+        value: () => Promise.reject(new DOMException('closed', 'AbortError')),
+        configurable: true,
+      })
+    })
+    await a.getByTestId('file-input').setInputFiles({
+      name: 'slip.bin',
+      mimeType: 'application/octet-stream',
+      buffer: randomBytes(16 * 1024),
+    })
+    await b.getByTestId('accept-file').click()
+    await b.waitForTimeout(800)
+    await expect(b.getByTestId('transfer-in')).toHaveAttribute('data-status', 'offered')
+    await expect(a.getByTestId('transfer-out')).toHaveAttribute('data-status', 'offered')
+    // Second time lucky (into the downloads here).
+    await b.evaluate(() => Object.defineProperty(window, 'showSaveFilePicker', { value: undefined, configurable: true }))
+    await b.getByTestId('accept-file').click()
+    await expect(b.getByTestId('transfer-in')).toHaveAttribute('data-status', 'done', { timeout: 15_000 })
+    await a.context().close()
+    await b.context().close()
+  })
+
+  test('on a touch screen Enter starts a new line and Send sends', async ({ browser }) => {
+    test.setTimeout(120_000)
+    const a = await openApp(browser)
+    const code = (await a.getByTestId('pair-code').innerText()).trim()
+    const context = await browser.newContext({ ...devices['Pixel 7'] })
+    const phone = await context.newPage()
+    await phone.goto(`/?c=${code}`)
+    await expect(status(a)).toHaveAttribute('data-phase', 'connected', { timeout: 45_000 })
+    const box = phone.getByTestId('composer')
+    await box.click()
+    await phone.keyboard.type('one')
+    await phone.keyboard.press('Enter')
+    await phone.keyboard.type('two')
+    await expect(box).toHaveValue('one\ntwo')
+    await phone.getByTestId('send').click()
+    await expect(a.getByText('one\ntwo')).toBeVisible({ timeout: 15_000 })
+    await a.context().close()
+    await context.close()
   })
 
   test('declining an offer tells the sender, and the session carries on', async ({ browser }) => {

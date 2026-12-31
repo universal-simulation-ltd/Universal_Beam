@@ -230,7 +230,9 @@ function Composer({
         disabled={disabled}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' && !e.shiftKey) {
+          // A touch keyboard has no Shift+Enter: there Enter starts a new line,
+          // and the Send button sends.
+          if (e.key === 'Enter' && !e.shiftKey && !window.matchMedia('(pointer: coarse)').matches) {
             e.preventDefault()
             submit()
           }

@@ -148,13 +148,15 @@ export const useBeamStore = create<BeamState>((set, get) => ({
     if (supportsStreamingSave()) {
       // The picker MUST be the first thing this click does — user activation
       // does not survive arbitrary awaits.
+      const from = session
       const sink = await createDiskSink(t.name)
       if (!sink) {
-        // Closing the save dialog IS an answer; tell the sender rather than
-        // leaving their offer hanging.
-        session.declineFile(id)
+        // Closing the save dialog declines nothing: the offer is still there,
+        // with its own Decline button.
         return
       }
+      // The connection, or the offer, can go while the dialog is open.
+      if (session !== from) { void sink.abort(); return }
       session.acceptFile(id, sink)
       return
     }
